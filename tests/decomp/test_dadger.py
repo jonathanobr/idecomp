@@ -87,6 +87,8 @@ from idecomp.decomp.modelos.dadger import (
     DF,
 )
 
+from datetime import datetime
+from io import StringIO
 import inspect
 
 import numpy as np
@@ -648,6 +650,30 @@ def test_registro_dt_dadger():
     assert r.ano == 2019
     r.ano = 0
     assert r.ano == 0
+
+
+def test_registro_dt_data_referencia_datetime():
+    r = DT()
+    r.read(StringIO("".join(MockDT)))
+    assert r.data == [28, 12, 2019]
+    assert r.data_referencia == datetime(2019, 12, 28)
+
+    r.data_referencia = datetime(2026, 12, 5)
+    assert r.dia == 5
+    assert r.mes == 12
+    assert r.ano == 2026
+    assert r.data == [5, 12, 2026]
+    assert r.data_referencia == datetime(2026, 12, 5)
+
+    buf = StringIO()
+    r.write(buf)
+    r2 = DT()
+    r2.read(StringIO(buf.getvalue()))
+    assert r2.data_referencia == datetime(2026, 12, 5)
+
+    r.data_referencia = None
+    assert r.data == [None, None, None]
+    assert r.data_referencia is None
 
 
 def test_registro_mp_dadger():

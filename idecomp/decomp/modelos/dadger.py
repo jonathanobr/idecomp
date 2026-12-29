@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import IO, Any
 
 from cfinterface.components.line import Line
@@ -1345,6 +1346,29 @@ class DT(Register):
     @ano.setter
     def ano(self, a: int) -> None:
         self.data[2] = a
+
+    @property
+    def data_referencia(self) -> datetime | None:
+        """
+        A data de referência para realização do estudo como ``datetime``.
+
+        :return: A data de referência, ou ``None`` se algum campo estiver vazio
+        :rtype: datetime | None
+        """
+        if self.ano is None or self.mes is None or self.dia is None:
+            return None
+        return datetime(self.ano, self.mes, self.dia)
+
+    @data_referencia.setter
+    def data_referencia(self, d: datetime | None) -> None:
+        if d is None:
+            self.data[0] = None
+            self.data[1] = None
+            self.data[2] = None
+        else:
+            self.data[0] = d.day
+            self.data[1] = d.month
+            self.data[2] = d.year
 
 
 class MP(Register):
