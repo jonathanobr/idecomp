@@ -44,6 +44,7 @@ DECOMP
    idecomp.decomp.oper_disp_usih.OperDispUsih
    idecomp.decomp.oper_disp_usih_ree.OperDispUsihRee
    idecomp.decomp.oper_disp_usih_subm.OperDispUsihSubm
+   idecomp.decomp.oper_parque_eolico.OperParqueEolico
    idecomp.decomp.postos.Postos
    idecomp.decomp.relato.Relato
    idecomp.decomp.relgnl.Relgnl
@@ -90,6 +91,7 @@ DECOMP
    arquivos/oper_disp_usih
    arquivos/oper_disp_usih_ree
    arquivos/oper_disp_usih_subm
+   arquivos/oper_parque_eolico
    arquivos/postos
    arquivos/relato
    arquivos/relgnl

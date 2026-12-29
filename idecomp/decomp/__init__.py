@@ -38,6 +38,7 @@ from .oper_desvio_fpha import OperDesvioFpha  # noqa
 from .oper_disp_usih_ree import OperDispUsihRee  # noqa
 from .oper_disp_usih_subm import OperDispUsihSubm  # noqa
 from .oper_disp_usih import OperDispUsih  # noqa
+from .oper_parque_eolico import OperParqueEolico  # noqa
 from .postos import Postos  # noqa
 from .relato import Relato  # noqa
 from .relgnl import Relgnl  # noqa
