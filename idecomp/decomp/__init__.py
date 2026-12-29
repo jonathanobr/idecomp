@@ -29,6 +29,9 @@ from .dec_oper_usih import DecOperUsih  # noqa
 from .dec_oper_usit import DecOperUsit  # noqa
 from .decomptim import Decomptim  # noqa
 from .eco_fpha import EcoFpha  # noqa
+from .eco_restricao_eletrica_custo_violacao import (  # noqa
+    EcoRestricaoEletricaCustoViolacao,
+)
 from .fcfnw import Fcfnw  # noqa
 from .hidr import Hidr  # noqa
 from .inviabunic import InviabUnic  # noqa
@@ -38,6 +41,8 @@ from .oper_desvio_fpha import OperDesvioFpha  # noqa
 from .oper_disp_usih_ree import OperDispUsihRee  # noqa
 from .oper_disp_usih_subm import OperDispUsihSubm  # noqa
 from .oper_disp_usih import OperDispUsih  # noqa
+from .oper_re_formulas import OperReFormulas  # noqa
+from .oper_re_formulas_termos import OperReFormulasTermos  # noqa
 from .postos import Postos  # noqa
 from .relato import Relato  # noqa
 from .relgnl import Relgnl  # noqa

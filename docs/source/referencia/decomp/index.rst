@@ -35,6 +35,7 @@ DECOMP
    idecomp.decomp.dec_oper_usih.DecOperUsih
    idecomp.decomp.dec_oper_usit.DecOperUsit
    idecomp.decomp.eco_fpha.EcoFpha
+   idecomp.decomp.eco_restricao_eletrica_custo_violacao.EcoRestricaoEletricaCustoViolacao
    idecomp.decomp.fcfnw.Fcfnw
    idecomp.decomp.hidr.Hidr
    idecomp.decomp.inviabunic.InviabUnic
@@ -44,6 +45,8 @@ DECOMP
    idecomp.decomp.oper_disp_usih.OperDispUsih
    idecomp.decomp.oper_disp_usih_ree.OperDispUsihRee
    idecomp.decomp.oper_disp_usih_subm.OperDispUsihSubm
+   idecomp.decomp.oper_re_formulas.OperReFormulas
+   idecomp.decomp.oper_re_formulas_termos.OperReFormulasTermos
    idecomp.decomp.postos.Postos
    idecomp.decomp.relato.Relato
    idecomp.decomp.relgnl.Relgnl
@@ -81,6 +84,7 @@ DECOMP
    arquivos/dec_oper_usih
    arquivos/dec_oper_usit
    arquivos/eco_fpha
+   arquivos/eco_restricao_eletrica_custo_violacao
    arquivos/fcfnw
    arquivos/hidr
    arquivos/inviabunic
@@ -90,6 +94,8 @@ DECOMP
    arquivos/oper_disp_usih
    arquivos/oper_disp_usih_ree
    arquivos/oper_disp_usih_subm
+   arquivos/oper_re_formulas
+   arquivos/oper_re_formulas_termos
    arquivos/postos
    arquivos/relato
    arquivos/relgnl
