@@ -1,7 +1,12 @@
+from io import BytesIO
+from unittest.mock import MagicMock, patch
+
+import numpy as np
+import pandas as pd
+import pytest
+
 from idecomp.decomp.cortdeco import Cortdeco
 from tests.mocks.mock_open import mock_open
-from unittest.mock import MagicMock, patch
-import pandas as pd
 
 ARQ_TESTE = "./tests/mocks/arquivos/cortdeco.rv2"
 
@@ -356,3 +361,74 @@ def test_leitura_escrita_cortdeco():
             lag_maximo_tempo_viagem=3,
         )
         assert h1 == h2
+
+
+def _ler_cortdeco_sintetico(raw: bytes, ultimo_corte_no: pd.DataFrame) -> Cortdeco:
+    return Cortdeco.read(
+        raw,
+        tamanho_registro=128,
+        registro_ultimo_corte_no=ultimo_corte_no,
+        numero_total_cortes=3,
+        numero_patamares=1,
+        numero_estagios=2,
+        codigos_uhes=[1],
+        codigos_uhes_tempo_viagem=[],
+        codigos_submercados=[],
+        lag_maximo_tempo_viagem=0,
+    )
+
+
+def _reg_corte(prox: int, rhs: float = 1.0, pi_v: float = 2.0) -> bytes:
+    payload = (
+        np.array([prox], dtype=np.int32).tobytes()
+        + np.array([rhs, pi_v], dtype=np.float64).tobytes()
+    )
+    return payload.ljust(128, b"\x00")
+
+
+def test_cortdeco_arquivo_truncado():
+    df_ult = pd.DataFrame(
+        {"no": [1, 2], "estagio": [1, 2], "indice_ultimo_corte": [1, 0]}
+    )
+    with pytest.raises(ValueError, match="múltiplo positivo"):
+        _ler_cortdeco_sintetico(b"\x00" * 100, df_ult)
+
+
+@pytest.mark.parametrize("ponteiro_invalido", [99, -1])
+def test_cortdeco_ponteiro_fora_da_faixa(ponteiro_invalido: int):
+    # Com 2 estagios e 1 no no estagio 1, incremento_offset=1 => 1+1=2
+    raw = _reg_corte(0) + _reg_corte(ponteiro_invalido)
+    df_ult = pd.DataFrame(
+        {"no": [1, 2], "estagio": [1, 2], "indice_ultimo_corte": [1, 0]}
+    )
+    with pytest.raises(ValueError, match="fora dos limites"):
+        _ler_cortdeco_sintetico(raw, df_ult)
+
+
+def test_cortdeco_ciclo_lista_encadeada():
+    # reg 2 -> reg 1 -> reg 2
+    raw = _reg_corte(2) + _reg_corte(1)
+    df_ult = pd.DataFrame(
+        {"no": [1, 2], "estagio": [1, 2], "indice_ultimo_corte": [1, 0]}
+    )
+    with pytest.raises(ValueError, match="Ciclo detectado"):
+        _ler_cortdeco_sintetico(raw, df_ult)
+
+
+def test_cortdeco_tamanho_registro_invalido():
+    df_ult = pd.DataFrame(
+        {"no": [1, 2], "estagio": [1, 2], "indice_ultimo_corte": [1, 0]}
+    )
+    with pytest.raises(ValueError, match="Tamanho de registro inválido"):
+        Cortdeco.read(
+            BytesIO(b"\x00" * 128).getvalue(),
+            tamanho_registro=0,
+            registro_ultimo_corte_no=df_ult,
+            numero_total_cortes=1,
+            numero_patamares=1,
+            numero_estagios=2,
+            codigos_uhes=[1],
+            codigos_uhes_tempo_viagem=[],
+            codigos_submercados=[],
+            lag_maximo_tempo_viagem=0,
+        )

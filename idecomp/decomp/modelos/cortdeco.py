@@ -84,8 +84,15 @@ class SecaoDadosCortdeco(Section):
         tamanho: int,
         indice: int,
     ) -> None:
+        esperado = tamanho * 4
+        bruto = file.read(esperado)
+        if len(bruto) != esperado:
+            raise ValueError(
+                f"Leitura truncada no arquivo cortdeco: esperados {esperado} "
+                f"bytes (int32), obtidos {len(bruto)}."
+            )
         destino[indice, :] = np.frombuffer(
-            file.read(tamanho * 4),
+            bruto,
             dtype=np.int32,
             count=tamanho,
         )
@@ -93,8 +100,15 @@ class SecaoDadosCortdeco(Section):
     def __le_e_atribui_float(
         self, file: IO[Any], destino: np.ndarray, tamanho: int, indice: int
     ) -> None:
+        esperado = tamanho * 8
+        bruto = file.read(esperado)
+        if len(bruto) != esperado:
+            raise ValueError(
+                f"Leitura truncada no arquivo cortdeco: esperados {esperado} "
+                f"bytes (float64), obtidos {len(bruto)}."
+            )
         destino[indice, :] = np.frombuffer(
-            file.read(tamanho * 8),
+            bruto,
             dtype=np.float64,
             count=tamanho,
         )
@@ -105,12 +119,16 @@ class SecaoDadosCortdeco(Section):
         offset: int,
         indice: int,
     ) -> int:
+        if offset < 0:
+            raise ValueError(
+                f"Offset negativo ({offset}) ao ler registro do cortdeco."
+            )
         file.seek(offset)
         self.__le_e_atribui_int(file, self.__tabela_int, 1, indice)
         self.__le_e_atribui_float(
             file, self.__tabela_float, self.__numero_coeficientes, indice
         )
-        indice_proximo_corte = self.__tabela_int[indice, 0]
+        indice_proximo_corte = int(self.__tabela_int[indice, 0])
         self.__tabela_int[indice, 0] = indice
         return indice_proximo_corte
 
@@ -155,13 +173,27 @@ class SecaoDadosCortdeco(Section):
         self,
         file: IO[Any],
     ) -> None:
+        if self.__tamanho_registro <= 0:
+            raise ValueError(
+                f"Tamanho de registro inválido ({self.__tamanho_registro}) "
+                "para leitura do cortdeco."
+            )
+        file.seek(0, 2)
+        file_size = file.tell()
+        if file_size <= 0 or file_size % self.__tamanho_registro != 0:
+            raise ValueError(
+                f"Tamanho do arquivo cortdeco ({file_size} bytes) inválido: "
+                f"esperado múltiplo positivo de {self.__tamanho_registro}."
+            )
+        max_registros = file_size // self.__tamanho_registro
+
         df_cortes_completo = pd.DataFrame()
         # Realiza leitura para cada no que constroi corte
         for _, row in self.__registro_ultimo_corte_no.iterrows():
             # Identifica indice do ultimo corte do no
             estagio = row["estagio"]
             no = row["no"]
-            indice_ultimo_corte = row["indice_ultimo_corte"]
+            indice_ultimo_corte = int(row["indice_ultimo_corte"])
             # Caso seja o ultimo estagio que constroi corte (penultimo estagio do caso),
             # faz um shift no indice do ultimo corte para englobar o ultimo corte impresso
             # pelo Cepel
@@ -175,6 +207,11 @@ class SecaoDadosCortdeco(Section):
             if indice_ultimo_corte == 0:
                 self.data = df_cortes_completo.reset_index(drop=True)
                 return
+            if not (1 <= indice_ultimo_corte <= max_registros):
+                raise ValueError(
+                    f"Índice de registro inválido ({indice_ultimo_corte}) "
+                    f"fora dos limites do arquivo (1..{max_registros})."
+                )
             # Identifica o numero total de cortes para o estagio
             numero_total_cortes = self.__numero_cortes_por_estagio.loc[
                 self.__numero_cortes_por_estagio["estagio"] == estagio,
@@ -183,6 +220,7 @@ class SecaoDadosCortdeco(Section):
 
             # Inicializa variaveis para a leitura dos cortes do no
             self.__inicializa_variaveis(numero_total_cortes)
+            visitados: set[int] = {indice_ultimo_corte}
             # Faz a leitura dos registros
             indice_proximo_corte = self.__le_registro(
                 file, (indice_ultimo_corte - 1) * self.__tamanho_registro, 0
@@ -191,6 +229,17 @@ class SecaoDadosCortdeco(Section):
             while (indice_proximo_corte != 0) and (
                 cortes_lidos < numero_total_cortes
             ):
+                if not (1 <= indice_proximo_corte <= max_registros):
+                    raise ValueError(
+                        f"Índice de registro inválido ({indice_proximo_corte}) "
+                        f"fora dos limites do arquivo (1..{max_registros})."
+                    )
+                if indice_proximo_corte in visitados:
+                    raise ValueError(
+                        "Ciclo detectado na lista encadeada de cortes no "
+                        f"registro {indice_proximo_corte}."
+                    )
+                visitados.add(indice_proximo_corte)
                 indice_proximo_corte = self.__le_registro(
                     file,
                     self.__tamanho_registro * (indice_proximo_corte - 1),
