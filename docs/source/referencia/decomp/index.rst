@@ -19,12 +19,14 @@ DECOMP
    idecomp.decomp.dec_cortes_evap.DecCortesEvap
    idecomp.decomp.dec_desvfpha.DecDesvFpha
    idecomp.decomp.dec_eco_cotajus.DecEcoCotajus
+   idecomp.decomp.dec_eco_desvioagua.DecEcoDesvioAgua
    idecomp.decomp.dec_eco_discr.DecEcoDiscr
    idecomp.decomp.dec_eco_evap.DecEcoEvap
    idecomp.decomp.dec_eco_qlat.DecEcoQlat
    idecomp.decomp.dec_estatevap.DecEstatEvap
    idecomp.decomp.dec_estatfpha.DecEstatFpha
    idecomp.decomp.dec_fcf_cortes.DecFcfCortes
+   idecomp.decomp.dec_oper_contr.DecOperContr
    idecomp.decomp.dec_oper_evap.DecOperEvap
    idecomp.decomp.dec_oper_gnl.DecOperGnl
    idecomp.decomp.dec_oper_interc.DecOperInterc
@@ -65,12 +67,14 @@ DECOMP
    arquivos/dec_cortes_evap
    arquivos/dec_desvfpha
    arquivos/dec_eco_cotajus
+   arquivos/dec_eco_desvioagua
    arquivos/dec_eco_discr
    arquivos/dec_eco_evap
    arquivos/dec_eco_qlat
    arquivos/dec_estatevap
    arquivos/dec_estatfpha
    arquivos/dec_fcf_cortes
+   arquivos/dec_oper_contr
    arquivos/dec_oper_evap
    arquivos/dec_oper_gnl
    arquivos/dec_oper_interc

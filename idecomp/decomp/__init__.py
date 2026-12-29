@@ -12,12 +12,14 @@ from .dec_avl_evap import DecAvlEvap  # noqa
 from .dec_cortes_evap import DecCortesEvap  # noqa
 from .dec_desvfpha import DecDesvFpha  # noqa
 from .dec_eco_cotajus import DecEcoCotajus  # noqa
+from .dec_eco_desvioagua import DecEcoDesvioAgua  # noqa
 from .dec_eco_discr import DecEcoDiscr  # noqa
 from .dec_eco_evap import DecEcoEvap  # noqa
 from .dec_eco_qlat import DecEcoQlat  # noqa
 from .dec_estatevap import DecEstatEvap  # noqa
 from .dec_estatfpha import DecEstatFpha  # noqa
 from .dec_fcf_cortes import DecFcfCortes  # noqa
+from .dec_oper_contr import DecOperContr  # noqa
 from .dec_oper_evap import DecOperEvap  # noqa
 from .dec_oper_gnl import DecOperGnl  # noqa
 from .dec_oper_interc import DecOperInterc  # noqa
