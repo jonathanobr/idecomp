@@ -1,7 +1,11 @@
+from io import BytesIO
+from unittest.mock import MagicMock, patch
+
+import pandas as pd
+import pytest
+
 from idecomp.decomp.cortdeco import Cortdeco
 from tests.mocks.mock_open import mock_open
-from unittest.mock import MagicMock, patch
-import pandas as pd
 
 ARQ_TESTE = "./tests/mocks/arquivos/cortdeco.rv2"
 
@@ -356,3 +360,123 @@ def test_leitura_escrita_cortdeco():
             lag_maximo_tempo_viagem=3,
         )
         assert h1 == h2
+
+
+def _ler_cortdeco_mock() -> Cortdeco:
+    return Cortdeco.read(
+        ARQ_TESTE,
+        tamanho_registro=TAMANHO_CORTE,
+        registro_ultimo_corte_no=REGISTRO_ULTIMO_CORTE_NO,
+        numero_total_cortes=21,
+        numero_patamares_carga=3,
+        numero_estagios=4,
+        codigos_uhes=UHES_CORTE,
+        codigos_uhes_tempo_viagem=UHES_TVIAGEM_CORTE,
+        codigos_submercados=SUBMERCADOS_CORTE,
+        lag_maximo_tempo_viagem=3,
+    )
+
+
+def test_setter_cortes_substitui_copia_e_persiste_na_escrita():
+    h_orig = _ler_cortdeco_mock()
+    h = _ler_cortdeco_mock()
+    df_mod = h.cortes.copy()
+    df_mod.at[0, "rhs"] = -123.45
+    df_mod.at[0, "pi_varm_uhe1"] = -9.5
+
+    h.cortes = df_mod
+    # Muta a cópia externa após atribuição para comprovar isolamento
+    df_mod.at[0, "rhs"] = 999999.0
+
+    assert h.cortes is not None
+    assert h.cortes.at[0, "rhs"] == -123.45
+    assert h.cortes.at[0, "pi_varm_uhe1"] == -9.5
+    assert h != h_orig
+    assert h.coeficientes_volume_armazenado.at[0, "valor"] == -9.5
+
+    buf = BytesIO()
+    h.write(buf, df_registro_ultimo_corte_no=REGISTRO_ULTIMO_CORTE_NO)
+    h_relido = Cortdeco.read(
+        buf.getvalue(),
+        tamanho_registro=TAMANHO_CORTE,
+        registro_ultimo_corte_no=REGISTRO_ULTIMO_CORTE_NO,
+        numero_total_cortes=21,
+        numero_patamares_carga=3,
+        numero_estagios=4,
+        codigos_uhes=UHES_CORTE,
+        codigos_uhes_tempo_viagem=UHES_TVIAGEM_CORTE,
+        codigos_submercados=SUBMERCADOS_CORTE,
+        lag_maximo_tempo_viagem=3,
+    )
+    assert h_relido == h
+    assert h_relido.cortes.at[0, "rhs"] == -123.45
+    assert h_relido.cortes.at[0, "pi_varm_uhe1"] == -9.5
+
+
+def test_setter_cortes_reordena_colunas_preservando_escrita_binaria():
+    h = _ler_cortdeco_mock()
+    colunas_orig = list(h.cortes.columns)
+    df_reord = h.cortes.copy()[list(reversed(colunas_orig))]
+    df_reord.at[0, "rhs"] = -50.0
+
+    h.cortes = df_reord
+
+    assert list(h.cortes.columns) == colunas_orig
+    assert h.cortes.at[0, "rhs"] == -50.0
+
+    buf = BytesIO()
+    h.write(buf, df_registro_ultimo_corte_no=REGISTRO_ULTIMO_CORTE_NO)
+    h_relido = Cortdeco.read(
+        buf.getvalue(),
+        tamanho_registro=TAMANHO_CORTE,
+        registro_ultimo_corte_no=REGISTRO_ULTIMO_CORTE_NO,
+        numero_total_cortes=21,
+        numero_patamares_carga=3,
+        numero_estagios=4,
+        codigos_uhes=UHES_CORTE,
+        codigos_uhes_tempo_viagem=UHES_TVIAGEM_CORTE,
+        codigos_submercados=SUBMERCADOS_CORTE,
+        lag_maximo_tempo_viagem=3,
+    )
+    assert h_relido == h
+    assert h_relido.cortes.at[0, "rhs"] == -50.0
+
+
+def test_setter_cortes_rejeita_entradas_invalidas_atomicamente():
+    h = _ler_cortdeco_mock()
+    df_orig = h.cortes.copy()
+
+    for invalido in (None, {"rhs": [1.0]}):
+        with pytest.raises(TypeError, match="pandas.DataFrame"):
+            h.cortes = invalido  # type: ignore[assignment]
+        assert h.cortes.equals(df_orig)
+
+    with pytest.raises(ValueError, match="faltantes"):
+        h.cortes = df_orig.drop(columns=["rhs"])
+    assert h.cortes.equals(df_orig)
+
+    df_extra = df_orig.copy()
+    df_extra["coluna_extra"] = 0.0
+    with pytest.raises(ValueError, match="extras"):
+        h.cortes = df_extra
+    assert h.cortes.equals(df_orig)
+
+    df_dup = pd.concat([df_orig, df_orig[["rhs"]]], axis=1)
+    with pytest.raises(ValueError, match="duplicadas"):
+        h.cortes = df_dup
+    assert h.cortes.equals(df_orig)
+
+
+def test_setter_cortes_instancia_vazia():
+    empty = Cortdeco()
+    assert empty.cortes is None
+
+    empty.cortes = pd.DataFrame({"rhs": [1.0]})
+    assert empty.cortes is None
+
+    with pytest.raises(TypeError, match="pandas.DataFrame"):
+        empty.cortes = None  # type: ignore[assignment]
+
+    df_dup = pd.DataFrame([[1.0, 2.0]], columns=["rhs", "rhs"])
+    with pytest.raises(ValueError, match="duplicadas"):
+        empty.cortes = df_dup

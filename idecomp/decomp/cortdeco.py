@@ -17,9 +17,9 @@ class Cortdeco(SectionFile):
     SECTIONS = [SecaoDadosCortdeco]
     STORAGE = "BINARY"
 
-    def __obtem_secao_cortdeco(self) -> pd.DataFrame | None:
+    def __obtem_secao_cortdeco(self) -> SecaoDadosCortdeco | None:
         s = self.data.get_sections_of_type(SecaoDadosCortdeco)
-        return s.data if not isinstance(s, list) and s is not None else None
+        return s if isinstance(s, SecaoDadosCortdeco) else None
 
     @classmethod
     def read(
@@ -98,13 +98,41 @@ class Cortdeco(SectionFile):
         :rtype: pd.DataFrame | None
         """
 
-        return self.__obtem_secao_cortdeco()
+        s = self.__obtem_secao_cortdeco()
+        return (
+            s.data
+            if s is not None and isinstance(s.data, pd.DataFrame)
+            else None
+        )
 
     @cortes.setter
     def cortes(self, df: pd.DataFrame) -> None:
-        dados = self.__obtem_secao_cortdeco()
-        if dados is not None:
-            dados = df
+        if not isinstance(df, pd.DataFrame):
+            raise TypeError(
+                "O valor atribuído a 'cortes' deve ser um pandas.DataFrame."
+            )
+        if not df.columns.is_unique:
+            raise ValueError(
+                "O DataFrame atribuído a 'cortes' não pode conter colunas "
+                "duplicadas."
+            )
+        s = self.__obtem_secao_cortdeco()
+        if s is None:
+            return
+        if isinstance(s.data, pd.DataFrame):
+            colunas_esperadas = list(s.data.columns)
+            if set(df.columns) != set(colunas_esperadas):
+                faltantes = [
+                    c for c in colunas_esperadas if c not in df.columns
+                ]
+                extras = [c for c in df.columns if c not in colunas_esperadas]
+                raise ValueError(
+                    "Colunas incompatíveis ao atribuir 'cortes': "
+                    f"faltantes={faltantes}, extras={extras}."
+                )
+            s.data = df.loc[:, colunas_esperadas].copy()
+        else:
+            s.data = df.copy()
 
     @property
     def coeficientes_volume_armazenado(self) -> pd.DataFrame | None:
@@ -154,7 +182,7 @@ class Cortdeco(SectionFile):
             ]
             return df_melted
 
-        df = self.__obtem_secao_cortdeco()
+        df = self.cortes
         if df is not None:
             return __cria_data_frame(df)
         else:
@@ -216,7 +244,7 @@ class Cortdeco(SectionFile):
             ]
             return df_melted
 
-        df = self.__obtem_secao_cortdeco()
+        df = self.cortes
         if df is not None:
             return __cria_data_frame(df)
         else:
@@ -278,7 +306,7 @@ class Cortdeco(SectionFile):
             ]
             return df_melted
 
-        df = self.__obtem_secao_cortdeco()
+        df = self.cortes
         if df is not None:
             return __cria_data_frame(df)
         else:
