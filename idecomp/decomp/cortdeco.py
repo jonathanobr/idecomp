@@ -232,7 +232,8 @@ class Cortdeco(SectionFile):
         - indice_corte (`int`)
         - no (`int`)
         - estagio (`int`)
-        - codigo_usina (`int`)
+        - codigo_submercado (`int`)
+        - patamar (`int`)
         - lag (`int`)
         - valor (`float`)
 
@@ -242,41 +243,34 @@ class Cortdeco(SectionFile):
         """
 
         def __cria_data_frame(df_cortes: pd.DataFrame) -> pd.DataFrame:
-            gnl_cols = [col for col in df_cortes.columns if "sbm" in col]
+            gnl_cols = [
+                col for col in df_cortes.columns if col.startswith("pi_gnl_sbm")
+            ]
             df_melted = pd.melt(
                 df_cortes,
                 id_vars=["indice_corte", "no", "estagio"],
                 value_vars=gnl_cols,
             )
-            df_melted["variable"].str.split("sbm", expand=True)
-            df_melted["codigo_submercado"] = (
-                df_melted["variable"]
-                .str.split("sbm", expand=True)[1]
-                .str.split("_", expand=True)[0]
-            ).astype(int)
-            df_melted["lag"] = (
-                df_melted["variable"]
-                .str.split("pat", expand=True)[1]
-                .str.split("_", expand=True)[0]
-            ).astype(int)
-            df_melted = df_melted.drop(["variable"], axis=1)
-            df_melted.rename(
-                columns={
-                    "value": "valor",
-                },
-                inplace=True,
+            extraidos = df_melted["variable"].str.extract(
+                r"^pi_gnl_sbm(\d+)_pat(\d+)_lag(\d+)$"
             )
-            df_melted = df_melted[
+            df_melted["codigo_submercado"] = extraidos[0].astype(int)
+            df_melted["patamar"] = extraidos[1].astype(int)
+            df_melted["lag"] = extraidos[2].astype(int)
+            df_melted = df_melted.drop(columns=["variable"]).rename(
+                columns={"value": "valor"}
+            )
+            return df_melted[
                 [
                     "indice_corte",
                     "no",
                     "estagio",
                     "codigo_submercado",
+                    "patamar",
                     "lag",
                     "valor",
                 ]
             ]
-            return df_melted
 
         df = self.__obtem_secao_cortdeco()
         if df is not None:

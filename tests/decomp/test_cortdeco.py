@@ -314,6 +314,7 @@ def test_atributos_coeficientes():
     )
     assert h.coeficientes_geracao_gnl.at[0, "indice_corte"] == 1
     assert h.coeficientes_geracao_gnl.at[0, "codigo_submercado"] == 1
+    assert h.coeficientes_geracao_gnl.at[0, "patamar"] == 1
     assert h.coeficientes_geracao_gnl.at[0, "lag"] == 1
     assert h.coeficientes_geracao_gnl.at[0, "valor"] == 59.92984473788813
 
@@ -356,3 +357,101 @@ def test_leitura_escrita_cortdeco():
             lag_maximo_tempo_viagem=3,
         )
         assert h1 == h2
+
+
+def test_coeficientes_geracao_gnl_patamar_e_lag_distintos():
+    h = Cortdeco.read(
+        ARQ_TESTE,
+        tamanho_registro=TAMANHO_CORTE,
+        registro_ultimo_corte_no=REGISTRO_ULTIMO_CORTE_NO,
+        numero_total_cortes=21,
+        numero_patamares_carga=3,
+        numero_estagios=4,
+        codigos_uhes=UHES_CORTE,
+        codigos_uhes_tempo_viagem=UHES_TVIAGEM_CORTE,
+        codigos_submercados=SUBMERCADOS_CORTE,
+        lag_maximo_tempo_viagem=3,
+    )
+    df_gnl = h.coeficientes_geracao_gnl
+    assert df_gnl is not None
+    assert list(df_gnl.columns) == [
+        "indice_corte",
+        "no",
+        "estagio",
+        "codigo_submercado",
+        "patamar",
+        "lag",
+        "valor",
+    ]
+    assert sorted(df_gnl["patamar"].unique().tolist()) == [1, 2, 3]
+    assert sorted(df_gnl["lag"].unique().tolist()) == [1, 2, 3, 4]
+    assert (
+        df_gnl.duplicated(
+            subset=[
+                "indice_corte",
+                "no",
+                "estagio",
+                "codigo_submercado",
+                "patamar",
+                "lag",
+            ]
+        ).sum()
+        == 0
+    )
+
+    df_cortes = h.cortes
+    assert df_cortes is not None
+    linha0 = df_cortes.loc[
+        (df_cortes["indice_corte"] == 1) & (df_cortes["no"] == 1)
+    ].iloc[0]
+    for sbm, pat, lag in ((1, 3, 1), (1, 1, 2), (3, 2, 4)):
+        esperado = linha0[f"pi_gnl_sbm{sbm}_pat{pat}_lag{lag}"]
+        obtido = df_gnl.loc[
+            (df_gnl["indice_corte"] == 1)
+            & (df_gnl["no"] == 1)
+            & (df_gnl["codigo_submercado"] == sbm)
+            & (df_gnl["patamar"] == pat)
+            & (df_gnl["lag"] == lag),
+            "valor",
+        ].iloc[0]
+        assert obtido == esperado
+
+
+def test_coeficientes_geracao_gnl_sem_submercados_gnl():
+    import numpy as np
+
+    raw = (
+        np.array([0], dtype=np.int32).tobytes()
+        + np.array([10.0, -2.0], dtype=np.float64).tobytes()
+    ).ljust(64, b"\x00")
+    raw_completo = raw + (
+        np.array([1], dtype=np.int32).tobytes()
+        + np.array([20.0, -3.0], dtype=np.float64).tobytes()
+    ).ljust(64, b"\x00")
+    df_ult = pd.DataFrame(
+        {"no": [1, 2], "estagio": [1, 2], "indice_ultimo_corte": [1, 0]}
+    )
+    h = Cortdeco.read(
+        raw_completo,
+        tamanho_registro=64,
+        registro_ultimo_corte_no=df_ult,
+        numero_total_cortes=2,
+        numero_patamares_carga=1,
+        numero_estagios=2,
+        codigos_uhes=[1],
+        codigos_uhes_tempo_viagem=[],
+        codigos_submercados=[],
+        lag_maximo_tempo_viagem=0,
+    )
+    df_gnl = h.coeficientes_geracao_gnl
+    assert df_gnl is not None
+    assert df_gnl.empty
+    assert list(df_gnl.columns) == [
+        "indice_corte",
+        "no",
+        "estagio",
+        "codigo_submercado",
+        "patamar",
+        "lag",
+        "valor",
+    ]
